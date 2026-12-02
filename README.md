@@ -1,11 +1,11 @@
 <p align="center"><img src="assets/banner.png" alt="MailGuard banner"/></p>
 
-# 🛡️ MailGuard - Spam Detection with NLP & ML
+# 🛡️ MailGuard - Email Spam Protection 
 
 An end-to-end machine-learning app that classifies messages as **spam or ham**, explains *why*, and ships as a polished Streamlit dashboard.
 
 ## ✨ Features
-- Real-time verdict with spam probability and a progress gauge
+- Real-time result with spam probability and a progress gauge
 - Explainability: highlights the words pushing a message toward spam, plus heuristic red flags (links, long numbers, money, CAPS)
 - Model Insights tab: metrics, model comparison, confusion matrix, top spam terms
 - Reproducible training script (`train.py`) and saved pipeline (`model.joblib`)
@@ -42,7 +42,8 @@ python train.py
 ## ☁️ Deploy on Streamlit Community Cloud
 1. Push this folder to a GitHub repo.
 2. Go to [share.streamlit.io](https://share.streamlit.io), click **New app**, pick the repo, main file `app.py`.
-3. Deploy. The pinned `scikit-learn` version matches the saved model.
+3. In **Advanced settings**, choose Python 3.12 (newer versions may not have scikit-learn builds).
+4. Deploy. The pinned `scikit-learn` version matches the saved model.
 
 ## 📁 Structure
 ```

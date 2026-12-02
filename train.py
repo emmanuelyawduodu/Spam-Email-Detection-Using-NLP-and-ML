@@ -10,7 +10,7 @@ from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_sc
 df = pd.read_csv("spam.csv", encoding="latin-1").iloc[:, :2]
 df.columns = ["label", "text"]
 df["y"] = (df.label == "spam").astype(int)
-df = df.drop_duplicates("text")  # avoid train/test leakage from duplicates
+df = df.drop_duplicates("text")
 Xtr, Xte, ytr, yte = train_test_split(df.text, df.y, test_size=0.2, stratify=df.y, random_state=42)
 
 def make(clf):
@@ -27,5 +27,10 @@ for name, clf in candidates.items():
     fitted[name] = p
 best = max(results, key=lambda k: results[k]["f1"])
 joblib.dump(fitted[best], "model.joblib", compress=3)
-json.dump(dict(best=best, results=results, n=len(df), spam_rate=float(df.y.mean())), open("metrics.json", "w"), indent=1)
+
+nb = fitted["Naive Bayes"]
+d = nb["clf"].feature_log_prob_[1] - nb["clf"].feature_log_prob_[0]
+top = nb["tfidf"].get_feature_names_out()[d.argsort()[::-1][:15]].tolist()
+json.dump(dict(best=best, results=results, n=len(df), spam_rate=float(df.y.mean()), top_spam_terms=top),
+          open("metrics.json", "w"), indent=1)
 print("Best:", best, results[best])

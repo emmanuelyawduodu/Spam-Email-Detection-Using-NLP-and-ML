@@ -11,12 +11,20 @@ def load():
 model, M = load()
 best = M["results"][M["best"]]
 
+def top_spam_terms(n=15):
+    tf, clf = model["tfidf"], model["clf"]
+    if hasattr(clf, "feature_log_prob_"):
+        w = clf.feature_log_prob_[1] - clf.feature_log_prob_[0]
+    else:
+        w = clf.coef_[0]
+    return list(tf.get_feature_names_out()[w.argsort()[::-1][:n]])
+
 st.markdown("""<style>
 .block-container{padding-top:1.5rem;max-width:1100px}
-.verdict{border-radius:16px;padding:1.4rem 1.6rem;color:#fff;margin:.5rem 0 1rem}
+.result{border-radius:16px;padding:1.4rem 1.6rem;color:#fff;margin:.5rem 0 1rem}
 .spam{background:linear-gradient(135deg,#dc2626,#9f1239)}
 .ham{background:linear-gradient(135deg,#059669,#0e7490)}
-.verdict h2{margin:0;color:#fff}
+.result h2{margin:0;color:#fff}
 .chip{display:inline-block;padding:2px 10px;margin:2px;border-radius:99px;background:#fee2e2;color:#991b1b;font-size:.85rem}
 </style>""", unsafe_allow_html=True)
 
@@ -38,13 +46,13 @@ with tab1:
         text = st.text_area("Message text", value=EXAMPLES.get(pick, ""), height=180, placeholder="Paste an email or SMS here...")
         go = st.button("Analyze message", type="primary", use_container_width=True)
     with c2:
-        st.subheader("Verdict")
+        st.subheader("Result")
         if go and text.strip():
             p = float(model.predict_proba([text])[0][1])
             spam = p >= 0.5
             cls, label, icon = ("spam", "SPAM DETECTED", "🚨") if spam else ("ham", "LOOKS SAFE (HAM)", "✅")
-            st.markdown(f'<div class="verdict {cls}"><h2>{icon} {label}</h2><p>Spam probability: <b>{p:.1%}</b></p></div>', unsafe_allow_html=True)
-            st.progress(p)
+            st.markdown(f'<div class="result {cls}"><h2>{icon} {label}</h2><p>Spam probability: <b>{p:.1%}</b></p></div>', unsafe_allow_html=True)
+            st.progress(min(max(p, 0.0), 1.0))
             tf, clf = model["tfidf"], model["clf"]
             X = tf.transform([text]); names = tf.get_feature_names_out()
             idx = X.nonzero()[1]
@@ -73,12 +81,12 @@ with tab2:
     l, r = st.columns(2)
     with l:
         st.markdown("**Model comparison**")
-        st.dataframe(pd.DataFrame(M["results"]).T[["accuracy", "precision", "recall", "f1", "cv_f1"]].style.format("{:.3f}"), use_container_width=True)
+        st.dataframe(pd.DataFrame(M["results"]).T[["accuracy", "precision", "recall", "f1", "cv_f1"]].astype(float).style.format("{:.3f}"), use_container_width=True)
         st.markdown("**Top spam-indicating terms**")
-        st.write(", ".join(M["top_spam_terms"]))
+        st.write(", ".join(M.get("top_spam_terms") or top_spam_terms()))
     with r:
         st.image(str(BASE / "assets" / "confusion_matrix.png"))
-    st.caption(f"{M['n']:,} unique messages, {M['spam_rate']:.1%} spam, stratified 80/20 split.")
+    st.caption(f"{M.get('n', 0):,} unique messages, {M.get('spam_rate', 0):.1%} spam, stratified 80/20 split.")
 
 with tab3:
     st.markdown("""
